@@ -13,7 +13,8 @@
  * portfolio recreation retains the vendored engine and its attribution. Do NOT
  * ship this file anywhere else without written permission from Joel Califa.
  *
- * The file is byte-identical to upstream; the only edit is this header.
+ * Local changes are limited to responsive agent counts and small-screen HUD
+ * layout. The upstream attribution and reuse restriction above still apply.
  */
 /*
  * Swarm Rebuild
@@ -49,13 +50,19 @@
   const BLUE = "#0D99FF";
   const RED = "#F24822";
   const RULER = 20;
-  const MIN_AGENTS = 8;
-  const MAX_AGENTS = 48;
-  const FLOCK_AGENTS = 36;
+  const MAX_AGENTS = 18;
   const INTRO_AGENTS = 18;
   const MAX_ITEMS = 4000;
   const MAX_WORLD_H = 40000;
   const SVGNS = "http://www.w3.org/2000/svg";
+
+  function agentLimit(width = innerWidth) {
+    return width < 768 ? 6 : width < 1024 ? 12 : 18;
+  }
+
+  function minimumAgents(width = innerWidth) {
+    return agentLimit(width);
+  }
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1559,6 +1566,25 @@
 .hud button.snd.off{color:#8a8a8a}
 .hud button.snd.tap{background:#0D99FF;animation:hudpulse 1.6s ease-in-out infinite}
 @keyframes hudpulse{50%{box-shadow:0 0 0 4px rgba(13,153,255,.28)}}
+@media(max-width:1023px){
+  .hud{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));max-width:none;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;white-space:normal;transform:translateY(18px);}
+  .hud.on{transform:translateY(0);}
+  .hud .txt{flex:1 1 150px;min-width:0;}
+  .hud .status{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hud .bar{flex:0 0 48px;}
+  .hud button{min-height:40px;padding:8px 10px;touch-action:manipulation;}
+}
+@media(max-width:767px){
+  .hud{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));gap:5px;padding:7px;}
+  .hud .dots{flex:0 1 auto;max-width:88px;overflow:hidden;}
+  .hud .dots i{width:16px;height:16px;margin-left:-4px;line-height:12px;}
+  .hud .txt{flex:1 1 115px;}
+  .hud .bar{flex-basis:40px;}
+  .hud button{min-width:40px;min-height:40px;padding:8px 9px;font-size:11px;}
+  .hud button.snd{min-width:42px;}
+  .hud .x{min-width:40px;min-height:40px;padding:8px 10px;font-size:16px;}
+  .hud{touch-action:manipulation;}
+}
 `;
 
   // -------------------------------------------------------------------- env
@@ -2140,12 +2166,35 @@
       this.doneCount = 0;
       this.waitCount = 0;
       const vp = this.vp;
-      for (let n = 0; n < INTRO_AGENTS; n++) {
+      const count = Math.min(INTRO_AGENTS, agentLimit());
+      for (let n = 0; n < count; n++) {
         const side = n % 2 === 0;
         const p = this.fromViewport(side ? vp.ox - 40 - rand(0, 200) : vp.ox + vp.vw + 40 + rand(0, 200), vp.oy + rand(0.05, 0.95) * vp.vh);
-        const c = this.makeCursor(p.x, p.y, n < MIN_AGENTS);
+        const c = this.makeCursor(p.x, p.y, n < minimumAgents());
         c.follow = true;
         this.cursors.push(c);
+      }
+    }
+
+    syncAgentCount() {
+      const limit = agentLimit();
+      while (this.cursors.length > limit) {
+        const index = this.cursors.length - 1;
+        const cursor = this.cursors[index];
+        if (cursor.task && cursor.task.state === "active") {
+          cursor.task.state = "wait";
+          this.waitCount++;
+        }
+        if (cursor.worked) this.retired++;
+        this.cursors.splice(index, 1);
+      }
+      const vp = this.vp;
+      while (this.cursors.length < limit) {
+        const side = this.cursors.length % 2 === 0;
+        const p = this.fromViewport(side ? vp.ox - 40 - rand(0, 200) : vp.ox + vp.vw + 40 + rand(0, 200), vp.oy + rand(0.05, 0.95) * vp.vh);
+        const cursor = this.makeCursor(p.x, p.y);
+        cursor.follow = !this.started || this.flocking;
+        this.cursors.push(cursor);
       }
     }
 
@@ -2370,10 +2419,12 @@
         );
 
       this.spawnCooldown -= dt;
-      const want = clamp(MIN_AGENTS + Math.floor(this.vel / 40) + Math.floor(avail.length / 2), MIN_AGENTS, MAX_AGENTS);
+      const floor = minimumAgents();
+      const limit = Math.min(MAX_AGENTS, agentLimit());
+      const want = clamp(floor + Math.floor(this.vel / 40) + Math.floor(avail.length / 2), floor, limit);
       const active = this.cursors.filter((c) => !c.leaving).length;
       const busy = this.cursors.filter((c) => c.task).length;
-      if (active < want && avail.length > active - busy && this.spawnCooldown <= 0) {
+      if (active < want && this.cursors.length < limit && avail.length > active - busy && this.spawnCooldown <= 0) {
         const left = Math.random() < 0.5;
         const p = this.fromViewport(left ? vp.ox - 40 : vp.ox + vp.vw + 40, vp.oy + rand(0.2, 0.8) * vp.vh);
         this.cursors.push(this.makeCursor(p.x, p.y));
@@ -2404,7 +2455,7 @@
         if (c.angle !== 0) c.angle = Math.abs(c.angle) < 0.5 ? 0 : c.angle * (1 - Math.min(1, dt * 10));
         if (!c.task) {
           c.idleFor += dt;
-          if (!c.leaving && c.idleFor > 2.5 && this.cursors.filter((m) => !m.leaving).length > MIN_AGENTS && !c.home) {
+          if (!c.leaving && c.idleFor > 2.5 && this.cursors.filter((m) => !m.leaving).length > minimumAgents() && !c.home) {
             c.leaving = true;
             c.gen = this.leave(c);
           }
@@ -2442,7 +2493,7 @@
 
     flock(dt) {
       this.spawnCooldown -= dt;
-      if (this.cursors.length < FLOCK_AGENTS && this.spawnCooldown <= 0 && !this.releasing) {
+      if (this.cursors.length < agentLimit() && this.spawnCooldown <= 0 && !this.releasing) {
         const vp = this.vp;
         const left = Math.random() < 0.5;
         const p = this.fromViewport(left ? vp.ox - 30 : vp.ox + vp.vw + 30, vp.oy + rand(0.1, 0.9) * vp.vh);
@@ -3590,11 +3641,18 @@
       on(scrollTarget, "scroll", () => {
         if (!this.view.frozen) this.view.syncWorld();
       }, { passive: true });
-      on(window, "resize", () => this.view.measure());
+      on(window, "resize", () => {
+        this.view.measure();
+        this.engine.syncAgentCount();
+      });
       on(window, "wheel", () => {
         if (this.engine.ready) this.engine.start();
       }, { passive: true });
       on(window, "pointermove", (e) => {
+        if (e.pointerType === "touch") {
+          this.engine.mouse = null;
+          return;
+        }
         this.engine.mouse = { x: e.clientX, y: e.clientY };
       }, { passive: true });
       on(document.documentElement, "pointerleave", () => {
@@ -3691,7 +3749,7 @@
         this.tourV = 0;
         return;
       }
-      const crew = Math.max(MIN_AGENTS, E.cursors.filter((c) => !c.leaving).length);
+      const crew = Math.max(minimumAgents(), E.cursors.filter((c) => !c.leaving).length);
       const backlog = E.backlog();
       const target = backlog <= Math.max(4, crew * 0.6) ? 230 : backlog <= crew * 1.5 ? 80 : 0;
       this.tourV += (target - this.tourV) * Math.min(1, dt * 2.5);

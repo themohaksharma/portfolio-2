@@ -61,7 +61,8 @@
   }
 
   function forced() {
-    return mode() === "always";
+    var v = q("swarm");
+    return v === "1" || v === "on";
   }
 
   function disabled() {
@@ -189,9 +190,24 @@
             } catch (_) {}
           }, 350);
         };
-        var cancel = function () {
+        var cancelTour = function () {
           if (!window[KEY] || !window[KEY].app) return;
-          try { window[KEY].app.tour = false; } catch (_) {}
+          try {
+            window[KEY].app.tour = false;
+            var host = document.querySelector("swarm-rebuild");
+            var btn = host && host.shadowRoot && host.shadowRoot.querySelector('[data-a="tour"]');
+            if (btn) {
+              btn.classList.remove("on");
+              btn.textContent = "Tour";
+            }
+          } catch (_) {}
+        };
+        var cancel = function (e) {
+          var path = e && typeof e.composedPath === "function" ? e.composedPath() : [];
+          if (path.some(function (node) {
+            return node && node.classList && node.classList.contains("hud");
+          })) return;
+          cancelTour();
         };
         if (document.readyState === "complete") start();
         else window.addEventListener("load", start, { once: true });
