@@ -1,4 +1,24 @@
-
+/*
+ * swarm-init.js — boots the vendored swarm rebuild engine for this portfolio.
+ *
+ * Behaviour (full takeover, califa-style):
+ *   1. The real page is captured into a blueprint.
+ *   2. The page is blanked and repainted by cursor agents, top-down.
+ *   3. Scrolling advances the build frontier.
+ *   4. "Go live" fades the canvas out and restores the live, interactive page.
+ *
+ * Unlike the upstream Chrome extension, there is no background.js screenshot
+ * pass. The engine handles <canvas> natively (canvasPixels -> toDataURL), so the
+ * aurora background survives the rebuild without a host-page screenshot.
+ *
+ * Production notes:
+ *   - The engine parks on requestAnimationFrame. A backgrounded tab throttles
+ *     rAF to ~1fps (and Chrome may suspend it entirely), which would leave the
+ *     page covered by the overlay with no build progress. We therefore refuse
+ *     to boot until the document is actually visible.
+ *   - Runs on every page load by default. Add ?swarm=once to show it only once
+ *     per browser session (returning visitors get the live site immediately).
+ */
 (function () {
   "use strict";
 

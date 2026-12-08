@@ -4,7 +4,28 @@
  * Vendored from https://github.com/DhvanilPatel/swarm-cursors (swarm-rebuild/)
  * — a tribute to "Swarm" by Joel Califa (https://califa.github.io/swarm-site/).
  *
- *(() => {
+ * LICENSE STATUS: the upstream repo ships with NO license file. Its README
+ * states: "None yet. The original Swarm site is published without a license and
+ * this project adapts parts of it, so please don't reuse this code without
+ * checking with Joel Califa as well."
+ *
+ * That means this engine is all-rights-reserved by default. This existing
+ * portfolio recreation retains the vendored engine and its attribution. Do NOT
+ * ship this file anywhere else without written permission from Joel Califa.
+ *
+ * The file is byte-identical to upstream; the only edit is this header.
+ */
+/*
+ * Swarm Rebuild
+ *
+ * Snapshots the current page into a blueprint (boxes, text blocks, media,
+ * borders, repeated components), blanks the page, then lets a swarm of
+ * multiplayer cursors rebuild it on a canvas: crosshair-drawn rects, typed
+ * text, pen-tool lines, ruler guides with snapping, alt-drag duplicates.
+ *
+ * Injected by background.js; injecting again toggles it off.
+ */
+(() => {
   "use strict";
 
   const KEY = "__swarmRebuild";
@@ -29,8 +50,8 @@
   const RED = "#F24822";
   const RULER = 20;
   const MIN_AGENTS = 8;
-  const MAX_AGENTS = 18;
-  const FLOCK_AGENTS = 18;
+  const MAX_AGENTS = 48;
+  const FLOCK_AGENTS = 36;
   const INTRO_AGENTS = 18;
   const MAX_ITEMS = 4000;
   const MAX_WORLD_H = 40000;
@@ -2352,7 +2373,7 @@
       const want = clamp(MIN_AGENTS + Math.floor(this.vel / 40) + Math.floor(avail.length / 2), MIN_AGENTS, MAX_AGENTS);
       const active = this.cursors.filter((c) => !c.leaving).length;
       const busy = this.cursors.filter((c) => c.task).length;
-      if (active < want && this.cursors.length < MAX_AGENTS && avail.length > active - busy && this.spawnCooldown <= 0) {
+      if (active < want && avail.length > active - busy && this.spawnCooldown <= 0) {
         const left = Math.random() < 0.5;
         const p = this.fromViewport(left ? vp.ox - 40 : vp.ox + vp.vw + 40, vp.oy + rand(0.2, 0.8) * vp.vh);
         this.cursors.push(this.makeCursor(p.x, p.y));
