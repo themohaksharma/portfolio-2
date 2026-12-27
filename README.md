@@ -32,6 +32,7 @@ Then open <http://localhost:4173>.
 
 ## Development
 
+
 Run the same local server while editing the HTML, CSS, and JavaScript files. Refresh the browser to see changes. No dependency installation is required.
 
 ## Production build
