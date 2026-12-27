@@ -46,7 +46,7 @@ The intended deployment is a Vercel project connected to the GitHub `main` branc
 ## Social links
 
 - Instagram: <https://www.instagram.com/themohak/>
-- LinkedIn: <https://www.linkedin.com/in/themohaksharma/>
+- LinkedIn: <https://www.linkedin.com/in/mohak.builds/>
 - GitHub: <https://github.com/themohaksharma>
 
 ## Cursor system and release restrictions
